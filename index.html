@@ -1,1306 +1,222 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>A&amp;O Login Alert System</title>
-  <style>
-    :root {
-      --bg: #02040a;
-      --panel: rgba(3, 10, 18, 0.78);
-      --panel-strong: rgba(4, 16, 28, 0.92);
-      --cyan: #00f5ff;
-      --green: #00ff88;
-      --red: #ff2f6d;
-      --gold: #ffc857;
-      --violet: #9b5cff;
-      --text: #e8fbff;
-      --muted: rgba(232, 251, 255, 0.62);
-      --line: rgba(0, 245, 255, 0.28);
-      --shadow: 0 0 35px rgba(0, 245, 255, 0.22);
-    }
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: "Courier New", Courier, monospace;
-    }
-
-    html,
-    body {
-      width: 100%;
-      min-height: 100%;
-      background: var(--bg);
-      color: var(--text);
-      overflow-x: hidden;
-    }
-
-    body {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      padding: 22px;
-    }
-
-    #matrixCanvas {
-      position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 0;
-      background:
-        radial-gradient(circle at 50% 10%, rgba(0, 245, 255, 0.15), transparent 33%),
-        radial-gradient(circle at 10% 90%, rgba(0, 255, 136, 0.11), transparent 32%),
-        radial-gradient(circle at 88% 70%, rgba(255, 47, 109, 0.09), transparent 30%),
-        radial-gradient(circle at 78% 18%, rgba(155, 92, 255, 0.12), transparent 30%),
-        #02040a;
-    }
-
-    .scanline {
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 1;
-      background:
-        linear-gradient(rgba(255, 255, 255, 0.025) 50%, rgba(0, 0, 0, 0.18) 50%),
-        linear-gradient(90deg, rgba(255, 0, 90, 0.04), rgba(0, 245, 255, 0.035), rgba(0, 255, 120, 0.035));
-      background-size: 100% 4px, 8px 100%;
-      mix-blend-mode: screen;
-      opacity: 0.72;
-    }
-
-    .orb {
-      position: fixed;
-      width: 340px;
-      height: 340px;
-      border-radius: 50%;
-      filter: blur(28px);
-      opacity: 0.18;
-      pointer-events: none;
-      z-index: 1;
-      animation: float 8s ease-in-out infinite alternate;
-    }
-
-    .orb.one { left: -90px; top: -70px; background: var(--cyan); }
-    .orb.two { right: -110px; bottom: -80px; background: var(--red); animation-delay: 1.5s; }
-    .orb.three { right: 22%; top: -150px; background: var(--violet); animation-delay: 2.2s; opacity: 0.12; }
-
-    @keyframes float {
-      from { transform: translate3d(0, 0, 0) scale(1); }
-      to { transform: translate3d(30px, -18px, 0) scale(1.08); }
-    }
-
-    .shell {
-      position: relative;
-      z-index: 3;
-      width: min(980px, 100%);
-      display: grid;
-      grid-template-columns: 1.05fr 0.95fr;
-      gap: 22px;
-      align-items: stretch;
-    }
-
-    .brand-panel,
-    .login-panel {
-      background: linear-gradient(145deg, rgba(4, 15, 28, 0.86), rgba(3, 7, 16, 0.82));
-      border: 1px solid var(--line);
-      box-shadow: var(--shadow), inset 0 0 30px rgba(0, 245, 255, 0.05);
-      backdrop-filter: blur(12px);
-      border-radius: 20px;
-      overflow: hidden;
-      position: relative;
-    }
-
-    .brand-panel {
-      padding: 34px;
-      min-height: 500px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-    }
-
-    .brand-panel::before,
-    .login-panel::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      padding: 1px;
-      background: linear-gradient(130deg, rgba(0, 245, 255, 0.68), rgba(0, 255, 136, 0.12), rgba(255, 47, 109, 0.5), rgba(155, 92, 255, 0.42));
-      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      pointer-events: none;
-    }
-
-    .top-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      width: fit-content;
-      padding: 9px 13px;
-      border: 1px solid rgba(0, 255, 136, 0.28);
-      border-radius: 999px;
-      color: var(--green);
-      background: rgba(0, 255, 136, 0.06);
-      font-size: 12px;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-    }
-
-    .pulse {
-      width: 9px;
-      height: 9px;
-      background: var(--green);
-      border-radius: 50%;
-      box-shadow: 0 0 18px var(--green);
-      animation: blink 1.1s infinite;
-    }
-
-    @keyframes blink {
-      50% { opacity: 0.26; transform: scale(0.78); }
-    }
-
-    .main-logo {
-      width: min(310px, 100%);
-      margin-top: 30px;
-      margin-bottom: 18px;
-      padding: 18px;
-      border: 1px solid rgba(0, 245, 255, 0.24);
-      border-radius: 22px;
-      background: linear-gradient(135deg, rgba(0, 245, 255, 0.08), rgba(155, 92, 255, 0.09), rgba(0, 0, 0, 0.18));
-      box-shadow: inset 0 0 24px rgba(0, 245, 255, 0.05);
-    }
-
-    .zb-logo {
-      width: 100%;
-      height: auto;
-      display: block;
-      filter: drop-shadow(0 0 14px rgba(0, 245, 255, 0.3));
-    }
-
-    .brand-title h1 {
-      font-size: clamp(32px, 4.7vw, 54px);
-      line-height: 0.98;
-      letter-spacing: -2px;
-      text-transform: uppercase;
-      text-shadow: 0 0 20px rgba(0, 245, 255, 0.42);
-    }
-
-    .brand-title h1 span {
-      display: block;
-      color: var(--cyan);
-    }
-
-    .brand-title p {
-      margin-top: 18px;
-      max-width: 460px;
-      color: var(--muted);
-      line-height: 1.6;
-      font-size: 14px;
-    }
-
-    .code-strip {
-      margin-top: 30px;
-      padding: 17px;
-      border: 1px dashed rgba(0, 245, 255, 0.28);
-      border-radius: 14px;
-      background: rgba(0, 0, 0, 0.24);
-      color: rgba(0, 255, 136, 0.78);
-      font-size: 12px;
-      line-height: 1.7;
-      min-height: 112px;
-      overflow: hidden;
-    }
-
-    .mini-stats {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin-top: 28px;
-    }
-
-    .stat {
-      border: 1px solid rgba(0, 245, 255, 0.2);
-      border-radius: 14px;
-      padding: 14px 12px;
-      background: rgba(0, 0, 0, 0.22);
-    }
-
-    .stat strong {
-      display: block;
-      color: var(--cyan);
-      font-size: 17px;
-      margin-bottom: 6px;
-    }
-
-    .stat span {
-      color: var(--muted);
-      font-size: 10px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .login-panel {
-      padding: 34px;
-      min-height: 500px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-
-    .login-head {
-      text-align: center;
-      margin-bottom: 26px;
-    }
-
-    .logo-mark {
-      width: 92px;
-      height: 92px;
-      margin: 0 auto 18px;
-      border-radius: 26px;
-      border: 1px solid rgba(0, 245, 255, 0.42);
-      display: grid;
-      place-items: center;
-      box-shadow: 0 0 26px rgba(0, 245, 255, 0.26), inset 0 0 18px rgba(0, 245, 255, 0.08);
-      position: relative;
-      background: radial-gradient(circle at 30% 20%, rgba(0, 245, 255, 0.18), rgba(0, 0, 0, 0.22) 60%);
-    }
-
-    .logo-mark::after {
-      content: "";
-      position: absolute;
-      inset: -7px;
-      border-radius: 32px;
-      border: 1px solid rgba(255, 47, 109, 0.22);
-    }
-
-    .logo-mark svg {
-      width: 70px;
-      height: 70px;
-      filter: drop-shadow(0 0 10px rgba(0, 245, 255, 0.45));
-    }
-
-    .login-head h2 {
-      font-size: 25px;
-      text-transform: uppercase;
-      letter-spacing: 3px;
-      color: var(--text);
-    }
-
-    .login-head p {
-      margin-top: 8px;
-      color: var(--muted);
-      font-size: 12px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .field-area {
-      min-height: 140px;
-      position: relative;
-    }
-
-    label {
-      display: block;
-      margin-bottom: 10px;
-      color: var(--green);
-      font-size: 12px;
-      text-transform: uppercase;
-      letter-spacing: 1.5px;
-    }
-
-    input {
-      width: 100%;
-      height: 58px;
-      border: 1px solid rgba(0, 245, 255, 0.35);
-      background: rgba(0, 0, 0, 0.42);
-      border-radius: 14px;
-      outline: none;
-      padding: 0 16px;
-      color: #fff;
-      font-size: 17px;
-      letter-spacing: 0.8px;
-      box-shadow: inset 0 0 18px rgba(0, 245, 255, 0.04);
-      transition: 0.25s ease;
-    }
-
-    input:focus {
-      border-color: var(--cyan);
-      box-shadow: 0 0 22px rgba(0, 245, 255, 0.24), inset 0 0 18px rgba(0, 245, 255, 0.06);
-    }
-
-    .primary-btn {
-      width: 100%;
-      height: 56px;
-      margin-top: 15px;
-      border-radius: 14px;
-      border: 1px solid rgba(0, 245, 255, 0.48);
-      background: linear-gradient(90deg, rgba(0, 245, 255, 0.14), rgba(0, 255, 136, 0.11));
-      color: var(--cyan);
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-      cursor: pointer;
-      transition: 0.25s ease;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .primary-btn:hover {
-      color: #051018;
-      background: linear-gradient(90deg, var(--cyan), var(--green));
-      box-shadow: 0 0 26px rgba(0, 245, 255, 0.38);
-    }
-
-    .terminal {
-      margin-top: 24px;
-      height: 92px;
-      overflow: hidden;
-      border-radius: 14px;
-      border: 1px solid rgba(0, 255, 136, 0.16);
-      background: rgba(0, 0, 0, 0.34);
-      padding: 13px 14px;
-      color: rgba(0, 255, 136, 0.82);
-      line-height: 1.65;
-      font-size: 11px;
-    }
-
-    .terminal .warn { color: var(--red); }
-    .terminal .ok { color: var(--cyan); }
-
-    /* Login Alert Page Styles */
-    .login-alert-page {
-      display: none;
-      z-index: 5;
-      width: min(1420px, calc(100vw - 28px));
-      max-height: calc(100vh - 28px);
-      overflow-y: auto;
-      padding: 34px;
-      background: linear-gradient(145deg, rgba(16, 7, 14, 0.95), rgba(3, 7, 16, 0.92));
-      border: 1px solid rgba(255, 47, 109, 0.32);
-      box-shadow: 0 0 38px rgba(255, 47, 109, 0.18), inset 0 0 26px rgba(255, 255, 255, 0.025);
-      backdrop-filter: blur(12px);
-      border-radius: 22px;
-      position: relative;
-    }
-
-    .login-alert-page.active {
-      display: block;
-      animation: pageFadeIn 0.35s ease;
-    }
-
-    @keyframes pageFadeIn {
-      from { opacity: 0; transform: translateY(20px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-
-    .dashboard-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .dark-title {
-      font-size: clamp(26px, 4vw, 40px);
-      line-height: 1.1;
-      text-transform: uppercase;
-      letter-spacing: 2px;
-      color: #ff94b4;
-      text-shadow: 0 0 20px rgba(255, 47, 109, 0.35);
-    }
-
-    .dark-subtitle {
-      margin-top: 8px;
-      color: rgba(232, 251, 255, 0.58);
-      font-size: 12px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .logout {
-      min-width: 130px;
-      height: 44px;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 47, 109, 0.55);
-      background: rgba(255, 47, 109, 0.09);
-      color: var(--red);
-      cursor: pointer;
-      font-weight: 800;
-      letter-spacing: 1px;
-      transition: 0.25s ease;
-    }
-
-    .logout:hover {
-      background: rgba(255, 47, 109, 0.22);
-      box-shadow: 0 0 22px rgba(255, 47, 109, 0.35);
-    }
-
-    .alert-summary-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin-top: 20px;
-    }
-
-    .alert-stat {
-      padding: 18px;
-      border-radius: 16px;
-      border: 1px solid rgba(255, 47, 109, 0.24);
-      background: rgba(255, 47, 109, 0.045);
-      box-shadow: inset 0 0 18px rgba(255, 47, 109, 0.035);
-    }
-
-    .alert-stat span {
-      display: block;
-      color: rgba(232, 251, 255, 0.58);
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      margin-bottom: 7px;
-    }
-
-    .alert-stat strong {
-      color: var(--red);
-      font-size: 26px;
-      text-shadow: 0 0 16px rgba(255, 47, 109, 0.32);
-    }
-
-    .alert-toolbar {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-      margin-top: 20px;
-      align-items: center;
-    }
-
-    .alert-toolbar input {
-      height: 50px;
-      border-color: rgba(255, 47, 109, 0.32);
-      background: rgba(0, 0, 0, 0.45);
-      font-size: 14px;
-    }
-
-    .alert-refresh-btn,
-    .alert-sound-test-btn,
-    .alert-clear-all-btn {
-      height: 50px;
-      padding: 0 20px;
-      border-radius: 13px;
-      cursor: pointer;
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      transition: 0.22s ease;
-    }
-
-    .alert-refresh-btn {
-      border: 1px solid rgba(0, 245, 255, 0.45);
-      background: rgba(0, 245, 255, 0.08);
-      color: var(--cyan);
-    }
-
-    .alert-refresh-btn:hover {
-      background: rgba(0, 245, 255, 0.2);
-      box-shadow: 0 0 18px rgba(0, 245, 255, 0.28);
-    }
-
-    .alert-sound-test-btn {
-      border: 1px solid rgba(0, 255, 136, 0.42);
-      color: var(--green);
-      background: rgba(0, 255, 136, 0.07);
-    }
-
-    .alert-sound-test-btn:hover {
-      background: rgba(0, 255, 136, 0.16);
-      box-shadow: 0 0 18px rgba(0, 255, 136, 0.25);
-    }
-
-    .alert-clear-all-btn {
-      border: 1px solid rgba(255, 47, 109, 0.65);
-      background: rgba(255, 47, 109, 0.14);
-      color: #ff6f8b;
-    }
-
-    .alert-clear-all-btn:hover {
-      background: rgba(255, 47, 109, 0.28);
-      box-shadow: 0 0 22px rgba(255, 47, 109, 0.38);
-      color: #fff;
-    }
-
-    .alert-list-wrap {
-      display: grid;
-      gap: 14px;
-      margin-top: 20px;
-    }
-
-    .alert-card {
-      display: grid;
-      grid-template-columns: minmax(230px, 1fr) minmax(140px, .6fr) minmax(180px, .8fr) minmax(260px, 1fr) auto;
-      gap: 14px;
-      align-items: center;
-      padding: 18px;
-      border-radius: 17px;
-      border: 1px solid rgba(255, 47, 109, 0.24);
-      background: linear-gradient(135deg, rgba(41, 13, 24, 0.92), rgba(9, 13, 23, 0.94));
-      box-shadow: 0 12px 24px rgba(0, 0, 0, 0.24);
-      animation: alertSlideIn 0.3s ease;
-    }
-
-    @keyframes alertSlideIn {
-      from { opacity: 0; transform: translateY(-10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-
-    .alert-card small {
-      display: block;
-      color: rgba(220, 231, 255, 0.55);
-      font-size: 11px;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      margin-bottom: 5px;
-    }
-
-    .alert-card strong {
-      display: block;
-      color: #fff;
-      font-size: 16px;
-      word-break: break-word;
-    }
-
-    .alert-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      width: fit-content;
-      padding: 8px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 900;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-      color: #ff7f9a;
-      background: rgba(255, 47, 109, 0.12);
-      border: 1px solid rgba(255, 47, 109, 0.38);
-    }
-
-    .sid-action-btn.remove {
-      height: 38px;
-      padding: 0 16px;
-      border-radius: 11px;
-      border: 1px solid rgba(255, 76, 110, 0.46);
-      color: #ff6f8b;
-      background: rgba(255, 76, 110, 0.08);
-      cursor: pointer;
-      font-weight: 800;
-      letter-spacing: 1px;
-      transition: 0.22s ease;
-    }
-
-    .sid-action-btn.remove:hover {
-      background: rgba(255, 76, 110, 0.2);
-      box-shadow: 0 0 18px rgba(255, 76, 110, 0.28);
-      transform: translateY(-2px);
-    }
-
-    .empty-list {
-      padding: 30px;
-      border: 1px dashed rgba(255, 47, 109, 0.35);
-      border-radius: 18px;
-      color: rgba(220, 231, 255, 0.65);
-      text-align: center;
-      background: rgba(255, 47, 109, 0.02);
-      line-height: 1.7;
-    }
-
-    .footer-note {
-      margin-top: 24px;
-      padding: 14px 16px;
-      border-radius: 14px;
-      border: 1px solid rgba(255, 47, 109, 0.25);
-      color: rgba(255, 140, 170, 0.9);
-      background: rgba(255, 47, 109, 0.05);
-      font-size: 12px;
-      line-height: 1.6;
-    }
-
-    /* Wrong Password Alert Overlay */
-    .intrusion-alert {
-      position: fixed;
-      inset: 0;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 20;
-      background:
-        radial-gradient(circle at center, rgba(255, 47, 109, 0.18), rgba(0, 0, 0, 0.92) 54%),
-        rgba(0, 0, 0, 0.82);
-      backdrop-filter: blur(8px);
-    }
-
-    .intrusion-alert.active { display: flex; animation: alertFade 0.22s ease; }
-
-    @keyframes alertFade { from { opacity: 0; } to { opacity: 1; } }
-
-    .danger-triangle {
-      width: min(430px, 88vw);
-      aspect-ratio: 1 / 0.88;
-      position: relative;
-      display: grid;
-      place-items: center;
-      clip-path: polygon(50% 4%, 96% 92%, 4% 92%);
-      background: linear-gradient(180deg, rgba(255, 47, 109, 0.26), rgba(60, 0, 20, 0.92));
-      border: 2px solid var(--red);
-      box-shadow: 0 0 34px rgba(255, 47, 109, 0.7), 0 0 80px rgba(255, 47, 109, 0.36);
-    }
-
-    .skull-alert {
-      position: relative;
-      z-index: 2;
-      text-align: center;
-      transform: translateY(34px);
-      color: #fff;
-    }
-
-    .skull-alert .skull {
-      font-size: clamp(70px, 16vw, 110px);
-      display: block;
-      animation: skullPulse 0.48s ease-in-out infinite alternate;
-    }
-
-    .skull-alert strong {
-      display: block;
-      margin-top: 8px;
-      color: var(--red);
-      font-size: clamp(18px, 5vw, 26px);
-      letter-spacing: 3px;
-      text-transform: uppercase;
-    }
-
-    .skull-alert span {
-      display: block;
-      margin-top: 6px;
-      color: rgba(255, 255, 255, 0.75);
-      font-size: 12px;
-      letter-spacing: 2px;
-      text-transform: uppercase;
-    }
-
-    @keyframes skullPulse {
-      from { transform: scale(0.96); opacity: 0.82; }
-      to { transform: scale(1.04); opacity: 1; }
-    }
-
-    .login-panel.shake {
-      animation: panelShake 0.38s linear;
-      border-color: rgba(255, 47, 109, 0.65);
-    }
-
-    @keyframes panelShake {
-      0%, 100% { transform: translateX(0); }
-      15% { transform: translateX(-8px); }
-      30% { transform: translateX(8px); }
-      45% { transform: translateX(-6px); }
-      60% { transform: translateX(6px); }
-      75% { transform: translateX(-3px); }
-    }
-
-    @media (max-width: 980px) {
-      .shell { grid-template-columns: 1fr; }
-      .alert-card, .alert-toolbar, .alert-summary-grid { grid-template-columns: 1fr; }
-      .dashboard-head { flex-direction: column; gap: 14px; }
-      .logout { width: 100%; }
-    }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>A&O Login Alert System</title>
+<style>
+:root{--bg:#02040a;--cyan:#00f5ff;--green:#00ff88;--red:#ff2f6d;--text:#e8fbff;--muted:rgba(232,251,255,.62);--line:rgba(0,245,255,.28)}
+*{margin:0;padding:0;box-sizing:border-box;font-family:"Courier New",monospace}
+body{min-height:100vh;background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;padding:22px;overflow-x:hidden}
+#matrixCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;background:radial-gradient(circle at 50% 10%,rgba(0,245,255,.15),transparent 33%),#02040a}
+.shell{position:relative;z-index:3;width:min(980px,100%);display:grid;grid-template-columns:1.05fr .95fr;gap:22px}
+.brand-panel,.login-panel{background:linear-gradient(145deg,rgba(4,15,28,.9),rgba(3,7,16,.88));border:1px solid var(--line);border-radius:20px;padding:34px;box-shadow:0 0 35px rgba(0,245,255,.22)}
+.brand-panel{min-height:500px;display:flex;flex-direction:column;justify-content:space-between}
+.top-tag{display:inline-flex;gap:10px;padding:9px 13px;border:1px solid rgba(0,255,136,.28);border-radius:999px;color:var(--green);font-size:12px;letter-spacing:1.5px;text-transform:uppercase}
+.pulse{width:9px;height:9px;background:var(--green);border-radius:50%;box-shadow:0 0 18px var(--green)}
+.brand-title h1{font-size:clamp(32px,4.7vw,54px);line-height:.98;text-transform:uppercase;margin-top:30px}
+.brand-title h1 span{display:block;color:var(--cyan)}
+.brand-title p{margin-top:18px;color:var(--muted);line-height:1.6;font-size:14px}
+.code-strip{margin-top:30px;padding:17px;border:1px dashed var(--line);border-radius:14px;color:rgba(0,255,136,.78);font-size:12px;line-height:1.7}
+.mini-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:28px}
+.stat{border:1px solid rgba(0,245,255,.2);border-radius:14px;padding:14px;background:rgba(0,0,0,.22)}
+.stat strong{display:block;color:var(--cyan);margin-bottom:6px}
+.stat span{color:var(--muted);font-size:10px;text-transform:uppercase}
+.login-panel{min-height:500px;display:flex;flex-direction:column;justify-content:center}
+.login-head{text-align:center;margin-bottom:26px}
+.login-head h2{font-size:25px;text-transform:uppercase;letter-spacing:3px}
+.login-head p{margin-top:8px;color:var(--muted);font-size:12px;text-transform:uppercase}
+label{display:block;margin-bottom:10px;color:var(--green);font-size:12px;text-transform:uppercase;letter-spacing:1.5px}
+input{width:100%;height:58px;border:1px solid rgba(0,245,255,.35);background:rgba(0,0,0,.42);border-radius:14px;outline:none;padding:0 16px;color:#fff;font-size:17px}
+.primary-btn{width:100%;height:56px;margin-top:15px;border-radius:14px;border:1px solid rgba(0,245,255,.48);background:linear-gradient(90deg,rgba(0,245,255,.14),rgba(0,255,136,.11));color:var(--cyan);font-weight:800;letter-spacing:2px;text-transform:uppercase;cursor:pointer}
+.primary-btn:hover{color:#051018;background:linear-gradient(90deg,var(--cyan),var(--green))}
+.terminal{margin-top:24px;height:92px;overflow:hidden;border-radius:14px;border:1px solid rgba(0,255,136,.16);background:rgba(0,0,0,.34);padding:13px;color:rgba(0,255,136,.82);line-height:1.65;font-size:11px}
+.terminal .warn{color:var(--red)} .terminal .ok{color:var(--cyan)}
+.login-alert-page{display:none;position:relative;z-index:5;width:min(1420px,calc(100vw - 28px));max-height:calc(100vh - 28px);overflow-y:auto;padding:34px;background:linear-gradient(145deg,rgba(16,7,14,.95),rgba(3,7,16,.92));border:1px solid rgba(255,47,109,.32);border-radius:22px}
+.login-alert-page.active{display:block}
+.dashboard-head{display:flex;justify-content:space-between;gap:16px;margin-bottom:24px}
+.dark-title{font-size:clamp(26px,4vw,40px);text-transform:uppercase;color:#ff94b4}
+.dark-subtitle{margin-top:8px;color:var(--muted);font-size:12px;text-transform:uppercase}
+.logout{min-width:130px;height:44px;border-radius:12px;border:1px solid rgba(255,47,109,.55);background:rgba(255,47,109,.09);color:var(--red);cursor:pointer;font-weight:800}
+.alert-summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.alert-stat{padding:18px;border-radius:16px;border:1px solid rgba(255,47,109,.24);background:rgba(255,47,109,.045)}
+.alert-stat span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;margin-bottom:7px}
+.alert-stat strong{color:var(--red);font-size:26px}
+.alert-toolbar{display:grid;grid-template-columns:1fr auto;gap:12px;margin-top:20px}
+.alert-toolbar input{height:50px}
+.alert-refresh-btn,.alert-sound-test-btn,.alert-clear-all-btn{height:50px;padding:0 20px;border-radius:13px;cursor:pointer;font-weight:900;text-transform:uppercase;background:transparent}
+.alert-refresh-btn{border:1px solid var(--cyan);color:var(--cyan)}
+.alert-sound-test-btn{border:1px solid var(--green);color:var(--green)}
+.alert-clear-all-btn{border:1px solid var(--red);color:#ff6f8b}
+.alert-list-wrap{display:grid;gap:14px;margin-top:20px}
+.alert-card{display:grid;grid-template-columns:1fr .6fr .8fr 1fr auto;gap:14px;align-items:center;padding:18px;border-radius:17px;border:1px solid rgba(255,47,109,.24);background:rgba(20,10,20,.92)}
+.alert-card small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;margin-bottom:5px}
+.alert-pill{padding:8px 12px;border-radius:999px;color:#ff7f9a;background:rgba(255,47,109,.12);border:1px solid rgba(255,47,109,.38);font-size:12px;font-weight:900}
+.sid-action-btn{height:38px;padding:0 16px;border-radius:11px;border:1px solid var(--red);color:#ff6f8b;background:transparent;cursor:pointer;font-weight:800}
+.empty-list{padding:30px;border:1px dashed rgba(255,47,109,.35);border-radius:18px;color:var(--muted);text-align:center;line-height:1.7}
+.intrusion-alert{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20;background:rgba(0,0,0,.88)}
+.intrusion-alert.active{display:flex}
+.skull-alert{text-align:center;color:#fff}
+.skull-alert .skull{font-size:100px;display:block}
+.skull-alert strong{display:block;color:var(--red);font-size:26px;letter-spacing:3px;text-transform:uppercase}
+.login-panel.shake{animation:shake .38s linear}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(max-width:980px){.shell,.alert-card,.alert-toolbar,.alert-summary-grid{grid-template-columns:1fr}.dashboard-head{flex-direction:column}.logout{width:100%}}
+</style>
 </head>
 <body>
-  <canvas id="matrixCanvas"></canvas>
-  <div class="scanline"></div>
-  <div class="orb one"></div>
-  <div class="orb two"></div>
-  <div class="orb three"></div>
+<canvas id="matrixCanvas"></canvas>
 
-  <!-- Intrusion Alert Popup -->
-  <div class="intrusion-alert" id="intrusionAlert" aria-live="assertive">
-    <div class="danger-triangle">
-      <div class="skull-alert">
-        <span class="skull">☠</span>
-        <strong id="alertTitle">Wrong Password</strong>
-        <span id="alertSubtitle">Intrusion Attempt Detected</span>
-      </div>
+<div class="intrusion-alert" id="intrusionAlert">
+  <div class="skull-alert"><span class="skull">☠</span><strong id="alertTitle">Wrong Password</strong><span>Intrusion Attempt Detected</span></div>
+</div>
+
+<main class="shell" id="loginShell">
+  <section class="brand-panel">
+    <div>
+      <div class="top-tag"><span class="pulse"></span> Private Encrypted System</div>
+      <div class="brand-title"><h1>Access <span>Control System</span></h1><p>Office PC Failed Login Monitoring & Live Intrusion Detection Dashboard</p></div>
+      <div class="code-strip" id="codeStrip">&gt; booting zayanzabit alert node...<br>&gt; waiting for operator authentication...</div>
     </div>
-  </div>
-
-  <audio id="loginAlertSound" src="eritnhut1992-buzzer-or-wrong-answer-20582.mp3" preload="auto"></audio>
-
-  <!-- Login Shell -->
-  <main class="shell" id="loginShell">
-    <section class="brand-panel">
-      <div>
-        <div class="top-tag"><span class="pulse"></span> Private Encrypted System</div>
-
-        <div class="main-logo" aria-label="Zayanzabit Logo">
-          <svg class="zb-logo" viewBox="0 0 720 210" role="img">
-            <defs>
-              <linearGradient id="zbGradient" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stop-color="#00f5ff"/>
-                <stop offset="50%" stop-color="#00ff88"/>
-                <stop offset="100%" stop-color="#9b5cff"/>
-              </linearGradient>
-              <linearGradient id="zbText" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stop-color="#e8fbff"/>
-                <stop offset="55%" stop-color="#00f5ff"/>
-                <stop offset="100%" stop-color="#00ff88"/>
-              </linearGradient>
-            </defs>
-            <g transform="translate(30 25)">
-              <path d="M78 0 L154 44 L154 132 L78 176 L2 132 L2 44 Z" fill="rgba(0,245,255,0.08)" stroke="url(#zbGradient)" stroke-width="6"/>
-              <path d="M45 50 H113 L48 126 H116" fill="none" stroke="#00f5ff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M124 49 L124 127 M124 49 C154 49 154 88 124 88 M124 88 C160 88 160 127 124 127" fill="none" stroke="#00ff88" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-            </g>
-            <text x="215" y="94" fill="url(#zbText)" font-family="Courier New, monospace" font-size="52" font-weight="800" letter-spacing="3">ZAYANZABIT</text>
-            <text x="219" y="137" fill="rgba(232,251,255,0.72)" font-family="Courier New, monospace" font-size="19" letter-spacing="9">SECURE DIGITAL VAULT</text>
-            <line x1="218" y1="158" x2="670" y2="158" stroke="rgba(0,245,255,0.35)" stroke-width="2"/>
-            <text x="219" y="186" fill="rgba(0,255,136,0.72)" font-family="Courier New, monospace" font-size="15" letter-spacing="3">A&amp;O LOGIN ALERT MONITOR</text>
-          </svg>
-        </div>
-
-        <div class="brand-title">
-          <h1>Access <span>Control System</span></h1>
-          <p>Office PC Failed Login Monitoring &amp; Live Intrusion Detection Dashboard</p>
-        </div>
-
-        <div class="code-strip" id="codeStrip">
-          &gt; booting zayanzabit alert node...<br>
-          &gt; connecting live failed-password watcher...<br>
-          &gt; waiting for operator authentication...
-        </div>
-      </div>
-
-      <div class="mini-stats">
-        <div class="stat"><strong>256-BIT</strong><span>Visual Security</span></div>
-        <div class="stat"><strong>LIVE</strong><span>Office PC Alerts</span></div>
-        <div class="stat"><strong>PROTECTED</strong><span>Encrypted Access</span></div>
-      </div>
-    </section>
-
-    <section class="login-panel">
-      <div class="login-head">
-        <div class="logo-mark">
-          <svg viewBox="0 0 120 120">
-            <path d="M60 6 L106 33 L106 87 L60 114 L14 87 L14 33 Z" fill="rgba(0,245,255,0.08)" stroke="#00f5ff" stroke-width="5"/>
-            <path d="M38 40 H76 L39 82 H78" fill="none" stroke="#00f5ff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M82 40 L82 82 M82 40 C99 40 99 61 82 61 M82 61 C103 61 103 82 82 82" fill="none" stroke="#00ff88" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <h2>Security Gateway</h2>
-        <p>Enter system password to open Alert System</p>
-      </div>
-
-      <form id="secureLoginForm" autocomplete="off">
-        <div class="field-area">
-          <label for="password">Enter System Password</label>
-          <input id="password" name="access_control_password_field" type="password" autocomplete="new-password" placeholder="••••••••••••" />
-          <button class="primary-btn" type="submit">Access Alert System</button>
-        </div>
-      </form>
-
-      <div class="terminal" id="terminal">
-        [SYS] A&amp;O Alert Gateway initialized...<br>
-        [SYS] Waiting for system password...
-      </div>
-    </section>
-  </main>
-
-  <!-- A&O Login Alert Dashboard (Opens directly after login) -->
-  <section class="login-alert-page" id="loginAlertPage">
-    <div class="dashboard-head">
-      <div>
-        <div class="top-tag"><span class="pulse"></span> Security Monitor Active</div>
-        <h2 class="dark-title">🛡️ A&amp;O Login Alert System</h2>
-        <p class="dark-subtitle">Failed password alert dashboard • Office PC monitoring • Supabase log view</p>
-      </div>
-      <button class="logout" id="logoutBtn" type="button">LOG OUT</button>
-    </div>
-
-    <div class="alert-summary-grid">
-      <div class="alert-stat"><span>Total Alerts</span><strong id="alertTotalCount">0</strong></div>
-      <div class="alert-stat"><span>Today Alerts</span><strong id="alertTodayCount">0</strong></div>
-      <div class="alert-stat"><span>PC Count</span><strong id="alertPcCount">0</strong></div>
-      <div class="alert-stat"><span>Last Alert</span><strong id="alertLastTime">-</strong></div>
-    </div>
-
-    <div class="alert-toolbar">
-      <input id="alertSearchInput" type="text" placeholder="Search PC name, user, IP or message..." autocomplete="off" />
-      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
-        <button class="alert-sound-test-btn" id="alertSoundTestBtn" type="button">Test Sound</button>
-        <button class="alert-refresh-btn" id="alertRefreshBtn" type="button">Refresh Alerts</button>
-        <button class="alert-clear-all-btn" id="alertClearAllBtn" type="button">Remove All Alerts</button>
-      </div>
-    </div>
-
-    <div class="alert-list-wrap" id="alertListWrap">
-      <div class="empty-list">Loading login alerts...</div>
-    </div>
-
-    <div class="footer-note">
-      Live Realtime + 5s auto-sync active. Any failed login attempt sent to Supabase table <b>login_alerts</b> will immediately pop up and trigger a buzzer sound.
+    <div class="mini-stats">
+      <div class="stat"><strong>256-BIT</strong><span>Visual Security</span></div>
+      <div class="stat"><strong>LIVE</strong><span>Office PC Alerts</span></div>
+      <div class="stat"><strong>PROTECTED</strong><span>Encrypted Access</span></div>
     </div>
   </section>
 
-  <!-- Supabase JS Library -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <section class="login-panel">
+    <div class="login-head"><h2>Security Gateway</h2><p>Enter system password to open Alert System</p></div>
+    <form id="secureLoginForm" autocomplete="off">
+      <label for="password">Enter System Password</label>
+      <input id="password" type="password" autocomplete="new-password" placeholder="••••••••••••" />
+      <button class="primary-btn" type="submit">Access Alert System</button>
+    </form>
+    <div class="terminal" id="terminal">[SYS] A&O Alert Gateway initialized...<br>[SYS] Waiting for system password...</div>
+  </section>
+</main>
 
-  <script>
-    // Matrix Rain Effect
-    const canvas = document.getElementById("matrixCanvas");
-    const ctx = canvas.getContext("2d");
-    let width, height, columns, drops;
-    const characters = "0101010101A&OLOGINSECURITYSYSTEMALERTROOTADMIN";
+<section class="login-alert-page" id="loginAlertPage">
+  <div class="dashboard-head">
+    <div><div class="top-tag"><span class="pulse"></span> Security Monitor Active</div>
+    <h2 class="dark-title">🛡️ A&O Login Alert System</h2>
+    <p class="dark-subtitle">Failed password alert dashboard • Supabase log view</p></div>
+    <button class="logout" id="logoutBtn" type="button">LOG OUT</button>
+  </div>
+  <div class="alert-summary-grid">
+    <div class="alert-stat"><span>Total Alerts</span><strong id="alertTotalCount">0</strong></div>
+    <div class="alert-stat"><span>Today Alerts</span><strong id="alertTodayCount">0</strong></div>
+    <div class="alert-stat"><span>PC Count</span><strong id="alertPcCount">0</strong></div>
+    <div class="alert-stat"><span>Last Alert</span><strong id="alertLastTime">-</strong></div>
+  </div>
+  <div class="alert-toolbar">
+    <input id="alertSearchInput" type="text" placeholder="Search PC name, user, IP or message..." />
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="alert-sound-test-btn" id="alertSoundTestBtn" type="button">Test Sound</button>
+      <button class="alert-refresh-btn" id="alertRefreshBtn" type="button">Refresh Alerts</button>
+      <button class="alert-clear-all-btn" id="alertClearAllBtn" type="button">Remove All Alerts</button>
+    </div>
+  </div>
+  <div class="alert-list-wrap" id="alertListWrap"><div class="empty-list">Loading login alerts...</div></div>
+</section>
 
-    function resizeCanvas() {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      columns = Math.floor(width / 17);
-      drops = Array.from({ length: columns }, () => Math.floor(Math.random() * height / 17));
-    }
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+// ===== EKHAANE PASSWORD CHANGE KORO =====
+const SYSTEM_PASSWORD = "AO@2026";
+// ========================================
 
-    function drawMatrix() {
-      ctx.fillStyle = "rgba(2, 4, 10, 0.095)";
-      ctx.fillRect(0, 0, width, height);
-      ctx.font = "15px Courier New";
-      for (let i = 0; i < drops.length; i++) {
-        const char = characters[Math.floor(Math.random() * characters.length)];
-        const x = i * 17;
-        const y = drops[i] * 17;
-        ctx.fillStyle = Math.random() > 0.985 ? "#ff2f6d" : (Math.random() > 0.5 ? "#00f5ff" : "#00ff88");
-        ctx.fillText(char, x, y);
-        if (y > height && Math.random() > 0.975) drops[i] = 0;
-        drops[i]++;
-      }
-    }
+const SUPABASE_URL = "https://heifnbpbzyoyvipbftwq.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZGiMSERlIw57pJDxEM210Q_WA4Nm3pg";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 
-    resizeCanvas();
-    setInterval(drawMatrix, 46);
-    window.addEventListener("resize", resizeCanvas);
+const $ = id => document.getElementById(id);
+const loginShell=$("loginShell"), loginPanel=document.querySelector(".login-panel"),
+loginAlertPage=$("loginAlertPage"), passwordInput=$("password"), terminal=$("terminal");
+let loginAlerts=[], timer=null, realtimeChannel=null;
 
-    // Elements
-    const loginShell = document.getElementById("loginShell");
-    const loginPanel = document.querySelector(".login-panel");
-    const loginAlertPage = document.getElementById("loginAlertPage");
-    const secureLoginForm = document.getElementById("secureLoginForm");
-    const passwordInput = document.getElementById("password");
-    const terminal = document.getElementById("terminal");
-    const logoutBtn = document.getElementById("logoutBtn");
-    const intrusionAlert = document.getElementById("intrusionAlert");
-    const alertTitle = document.getElementById("alertTitle");
-    const alertSubtitle = document.getElementById("alertSubtitle");
-    const alertListWrap = document.getElementById("alertListWrap");
-    const alertSearchInput = document.getElementById("alertSearchInput");
-    const alertRefreshBtn = document.getElementById("alertRefreshBtn");
-    const alertSoundTestBtn = document.getElementById("alertSoundTestBtn");
-    const alertClearAllBtn = document.getElementById("alertClearAllBtn");
-    const alertTotalCount = document.getElementById("alertTotalCount");
-    const alertTodayCount = document.getElementById("alertTodayCount");
-    const alertPcCount = document.getElementById("alertPcCount");
-    const alertLastTime = document.getElementById("alertLastTime");
-    const loginAlertSound = document.getElementById("loginAlertSound");
-    const codeStrip = document.getElementById("codeStrip");
+// Matrix
+const canvas=$("matrixCanvas"), ctx=canvas.getContext("2d"); let drops=[];
+function resize(){canvas.width=innerWidth;canvas.height=innerHeight;drops=Array.from({length:Math.floor(innerWidth/17)},()=>Math.floor(Math.random()*innerHeight/17))}
+resize(); addEventListener("resize",resize);
+setInterval(()=>{ctx.fillStyle="rgba(2,4,10,.095)";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.font="15px Courier New";
+drops.forEach((y,i)=>{ctx.fillStyle=Math.random()>.5?"#00f5ff":"#00ff88";ctx.fillText("01A&OLOGIN"[Math.floor(Math.random()*10)],i*17,y*17);if(y*17>canvas.height&&Math.random()>.975)drops[i]=0;drops[i]++})},46);
 
-    // Supabase Config
-    const SUPABASE_URL = "https://heifnbpbzyoyvipbftwq.supabase.co";
-    const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_ZGiMSERlIw57pJDxEM210Q_WA4Nm3pg";
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+function setTerminal(lines){terminal.innerHTML=lines.join("<br>")}
+function escapeHtml(t){return String(t||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"}[m]))}
+function playBuzzer(){try{const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.type="sawtooth";o.frequency.setValueAtTime(180,c.currentTime);o.frequency.exponentialRampToValueAtTime(70,c.currentTime+.45);g.gain.setValueAtTime(.3,c.currentTime);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.45);o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.46)}catch(e){}}
 
-    const SYSTEM_PASSWORD_SETTING_KEY = "system_password";
-    let cachedSystemPassword = "";
-    let loginAlerts = [];
-    let loginAlertAutoRefreshTimer = null;
-    let realtimeChannel = null;
+// LOGIN - ekhon HTML password diye hobe, Supabase lagbe na
+$("secureLoginForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const entered=passwordInput.value.trim();
+  if(!entered){setTerminal(["<span class='warn'>[WARN] Please enter system password.</span>"]);return}
+  if(entered!==SYSTEM_PASSWORD){
+    playBuzzer(); $("alertTitle").textContent="Access Denied";
+    loginPanel.classList.add("shake"); $("intrusionAlert").classList.add("active");
+    setTerminal(["<span class='warn'>[ALERT] Wrong password detected.</span>"]);
+    setTimeout(()=>$("intrusionAlert").classList.remove("active"),1700);
+    setTimeout(()=>loginPanel.classList.remove("shake"),420);
+    passwordInput.value=""; passwordInput.focus(); return;
+  }
+  setTerminal(["<span class='ok'>[OK] Access Granted. Loading...</span>"]);
+  setTimeout(()=>{passwordInput.value="";loginShell.style.display="none";loginAlertPage.classList.add("active");openDashboard()},600);
+});
 
-    // Terminal Boot Ticker
-    const bootLines = [
-      "&gt; scanning encrypted tunnel...",
-      "&gt; binary firewall status: active",
-      "&gt; listening for failed PC auth alerts...",
-      "&gt; node heartbeat: stable",
-      "&gt; security gateway ready..."
-    ];
-    setInterval(() => {
-      const line = bootLines[Math.floor(Math.random() * bootLines.length)];
-      codeStrip.innerHTML = `${line}<br>${codeStrip.innerHTML}`.split("<br>").slice(0, 4).join("<br>");
-    }, 2200);
+$("logoutBtn").onclick=()=>{
+  clearInterval(timer); if(realtimeChannel)supabaseClient.removeChannel(realtimeChannel);
+  loginAlertPage.classList.remove("active"); loginShell.style.display="grid"; passwordInput.focus();
+};
 
-    function setTerminal(lines) {
-      terminal.innerHTML = lines.join("<br>");
-    }
-
-    function escapeHtml(text) {
-      return String(text || "").replace(/[&<>"']/g, function (match) {
-        const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" };
-        return entities[match];
-      });
-    }
-
-    // Audio synthesizer fallback
-    function playBuzzerSynth() {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(180, ctx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.45);
-        gain.gain.setValueAtTime(0.3, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.46);
-      } catch (e) {
-        console.warn("Audio synth error:", e);
-      }
-    }
-
-    function playWrongPasswordSound() {
-      if (loginAlertSound) {
-        loginAlertSound.currentTime = 0;
-        loginAlertSound.play().catch(() => playBuzzerSynth());
-      } else {
-        playBuzzerSynth();
-      }
-    }
-
-    function triggerWrongPassword(title = "Wrong Password", subtitle = "Intrusion Attempt Detected") {
-      playWrongPasswordSound();
-      alertTitle.textContent = title;
-      alertSubtitle.textContent = subtitle;
-
-      loginPanel.classList.remove("shake");
-      void loginPanel.offsetWidth;
-      loginPanel.classList.add("shake");
-
-      intrusionAlert.classList.add("active");
-      setTerminal([
-        "<span class='warn'>[ALERT] Wrong password detected.</span>",
-        "<span class='warn'>[LOCK] Intrusion pattern blocked.</span>"
-      ]);
-
-      setTimeout(() => intrusionAlert.classList.remove("active"), 1700);
-      setTimeout(() => loginPanel.classList.remove("shake"), 420);
-    }
-
-    // Password Fetching from Supabase
-    async function loadSystemPassword() {
-      try {
-        const { data, error } = await supabaseClient
-          .from("system_settings")
-          .select("setting_value")
-          .eq("setting_key", SYSTEM_PASSWORD_SETTING_KEY)
-          .maybeSingle();
-
-        if (error) throw error;
-        if (data && data.setting_value) {
-          cachedSystemPassword = data.setting_value;
-          return cachedSystemPassword;
-        }
-      } catch (err) {
-        console.warn("Password fetch error:", err);
-      }
-      return cachedSystemPassword;
-    }
-
-    // Form Login Submit
-    secureLoginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const enteredPassword = passwordInput.value.trim();
-
-      if (!enteredPassword) {
-        setTerminal(["<span class='warn'>[WARN] Please enter system password.</span>"]);
-        passwordInput.focus();
-        return;
-      }
-
-      setTerminal(["[SYS] Validating credentials with Supabase..."]);
-      const validPassword = await loadSystemPassword();
-
-      if (!validPassword) {
-        setTerminal([
-          "<span class='warn'>[ERROR] System password not configured in system_settings table.</span>"
-        ]);
-        return;
-      }
-
-      if (enteredPassword !== validPassword) {
-        triggerWrongPassword("Access Denied", "Invalid System Password");
-        passwordInput.value = "";
-        passwordInput.focus();
-        return;
-      }
-
-      // Success Login -> Directly Open A&O Alert System
-      setTerminal(["<span class='ok'>[OK] Access Granted. Loading A&O Alert System...</span>"]);
-      setTimeout(() => {
-        passwordInput.value = "";
-        loginShell.style.display = "none";
-        loginAlertPage.classList.add("active");
-        openLoginAlertDashboard();
-      }, 600);
-    });
-
-    // Logout Action
-    logoutBtn.addEventListener("click", () => {
-      stopAutoRefresh();
-      if (realtimeChannel) {
-        supabaseClient.removeChannel(realtimeChannel);
-        realtimeChannel = null;
-      }
-      loginAlertPage.classList.remove("active");
-      loginShell.style.display = "grid";
-      passwordInput.value = "";
-      setTerminal([
-        "[SYS] Operator logged out.",
-        "[SYS] Waiting for system password..."
-      ]);
-      passwordInput.focus();
-    });
-
-    // Alert Time Formatter
-    function formatAlertTime(value) {
-      if (!value) return "-";
-      const date = new Date(value);
-      if (Number.isNaN(date.getTime())) return value;
-      return date.toLocaleString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit"
-      });
-    }
-
-    // Update Top Summary Stats
-    function updateAlertSummary(records) {
-      const todayKey = new Date().toISOString().slice(0, 10);
-      const todayCount = records.filter(item => String(item.alert_time || item.created_at || "").slice(0, 10) === todayKey).length;
-      const pcCount = new Set(records.map(item => item.pc_name || item.computer_name || "").filter(Boolean)).size;
-
-      alertTotalCount.textContent = records.length;
-      alertTodayCount.textContent = todayCount;
-      alertPcCount.textContent = pcCount;
-      alertLastTime.textContent = records[0] ? formatAlertTime(records[0].alert_time || records[0].created_at) : "-";
-    }
-
-    // Load Login Alerts from Supabase
-    async function loadLoginAlerts() {
-      const { data, error } = await supabaseClient
-        .from("login_alerts")
-        .select("*")
-        .order("alert_time", { ascending: false })
-        .limit(200);
-
-      if (error) {
-        console.error("Login alert load error:", error);
-        loginAlerts = [];
-        alertListWrap.innerHTML = `<div class="empty-list">Supabase login_alerts load error:<br>${escapeHtml(error.message)}</div>`;
-        updateAlertSummary([]);
-        return false;
-      }
-
-      loginAlerts = data || [];
-      renderLoginAlerts();
-      return true;
-    }
-
-    // Render Alert Cards
-    function renderLoginAlerts() {
-      const searchValue = (alertSearchInput.value || "").trim().toLowerCase();
-      let displayAlerts = [...loginAlerts];
-
-      if (searchValue) {
-        displayAlerts = displayAlerts.filter(item => {
-          return [
-            item.pc_name,
-            item.computer_name,
-            item.user_name,
-            item.ip_address,
-            item.alert_message,
-            item.message,
-            item.status
-          ].some(val => String(val || "").toLowerCase().includes(searchValue));
-        });
-      }
-
-      updateAlertSummary(displayAlerts);
-
-      if (!displayAlerts.length) {
-        alertListWrap.innerHTML = "<div class='empty-list'>No login alert records found.</div>";
-        return;
-      }
-
-      alertListWrap.innerHTML = displayAlerts.map(alert => {
-        const pcName = alert.pc_name || alert.computer_name || "Unknown PC";
-        const userName = alert.user_name || "Unknown User";
-        const alertTime = alert.alert_time || alert.created_at || "";
-        const ipAddress = alert.ip_address || "N/A";
-        const message = alert.alert_message || alert.message || "Failed login attempt detected";
-        const status = alert.status || "FAILED LOGIN";
-
-        return `
-          <div class="alert-card">
-            <div>
-              <small>PC Name</small>
-              <strong>${escapeHtml(pcName)}</strong>
-              <small>User: ${escapeHtml(userName)}</small>
-            </div>
-            <div>
-              <small>Status</small>
-              <span class="alert-pill">⚠ ${escapeHtml(status)}</span>
-            </div>
-            <div>
-              <small>Failed Time</small>
-              <strong>${escapeHtml(formatAlertTime(alertTime))}</strong>
-            </div>
-            <div>
-              <small>IP / Message</small>
-              <strong>${escapeHtml(ipAddress)}</strong>
-              <small>${escapeHtml(message)}</small>
-            </div>
-            <div style="display:flex; justify-content:flex-end;">
-              <button class="sid-action-btn remove" type="button" data-alert-remove="${alert.id}">Remove</button>
-            </div>
-          </div>
-        `;
-      }).join("");
-    }
-
-    // 1-by-1 Remove Alert from Supabase
-    alertListWrap.addEventListener("click", async (e) => {
-      const removeBtn = e.target.closest("[data-alert-remove]");
-      if (!removeBtn) return;
-      const alertId = removeBtn.getAttribute("data-alert-remove");
-      if (!confirm("Are you sure you want to remove this alert record?")) return;
-
-      removeBtn.disabled = true;
-      removeBtn.textContent = "...";
-      try {
-        const { error } = await supabaseClient.from("login_alerts").delete().eq("id", alertId);
-        if (error) throw error;
-        await loadLoginAlerts();
-      } catch (err) {
-        alert("Failed to remove: " + err.message);
-        removeBtn.disabled = false;
-        removeBtn.textContent = "Remove";
-      }
-    });
-
-    // Remove ALL Alerts from Supabase
-    alertClearAllBtn.addEventListener("click", async () => {
-      if (!loginAlerts || loginAlerts.length === 0) {
-        alert("No alert records found to remove.");
-        return;
-      }
-
-      const confirmed = confirm("Are you sure you want to permanently delete ALL login alert history from Supabase?\nThis action cannot be undone!");
-      if (!confirmed) return;
-
-      alertClearAllBtn.disabled = true;
-      alertClearAllBtn.textContent = "Removing All...";
-
-      try {
-        // Delete all rows from Supabase login_alerts table
-        const { error } = await supabaseClient
-          .from("login_alerts")
-          .delete()
-          .not("id", "is", null);
-
-        if (error) throw error;
-
-        loginAlerts = [];
-        renderLoginAlerts();
-        alert("All alert history has been successfully removed from Supabase.");
-      } catch (err) {
-        console.error("Clear all error:", err);
-        alert("Failed to remove all alerts: " + err.message);
-      } finally {
-        alertClearAllBtn.disabled = false;
-        alertClearAllBtn.textContent = "Remove All Alerts";
-      }
-    });
-
-    // Setup Live Realtime Subscription (Instant Alert)
-    function setupRealtimeListener() {
-      if (realtimeChannel) {
-        supabaseClient.removeChannel(realtimeChannel);
-      }
-
-      realtimeChannel = supabaseClient
-        .channel("login-alerts-realtime")
-        .on(
-          "postgres_changes",
-          { event: "INSERT", schema: "public", table: "login_alerts" },
-          (payload) => {
-            console.log("Realtime failed login alert received:", payload.new);
-            playWrongPasswordSound();
-            loadLoginAlerts();
-          }
-        )
-        .subscribe((status) => {
-          console.log("Supabase Realtime status:", status);
-        });
-    }
-
-    // Auto-refresh Timer (every 5 seconds fallback)
-    function stopAutoRefresh() {
-      if (loginAlertAutoRefreshTimer) {
-        clearInterval(loginAlertAutoRefreshTimer);
-        loginAlertAutoRefreshTimer = null;
-      }
-    }
-
-    function startAutoRefresh() {
-      stopAutoRefresh();
-      loginAlertAutoRefreshTimer = setInterval(async () => {
-        if (!loginAlertPage.classList.contains("active")) {
-          stopAutoRefresh();
-          return;
-        }
-        const prevCount = loginAlerts.length;
-        await loadLoginAlerts();
-        if (loginAlerts.length > prevCount) {
-          playWrongPasswordSound();
-        }
-      }, 5000);
-    }
-
-    async function openLoginAlertDashboard() {
-      alertListWrap.innerHTML = "<div class='empty-list'>Loading login alerts from Supabase...</div>";
-      await loadLoginAlerts();
-      setupRealtimeListener();
-      startAutoRefresh();
-    }
-
-    // Toolbar Listeners
-    alertSearchInput.addEventListener("input", renderLoginAlerts);
-    alertRefreshBtn.addEventListener("click", () => {
-      alertRefreshBtn.textContent = "Refreshing...";
-      loadLoginAlerts().finally(() => {
-        alertRefreshBtn.textContent = "Refresh Alerts";
-      });
-    });
-    alertSoundTestBtn.addEventListener("click", playWrongPasswordSound);
-
-    // Initial Pre-fetch
-    loadSystemPassword();
-    passwordInput.focus();
-  </script>
+function formatTime(v){if(!v)return"-";const d=new Date(v);return isNaN(d)?v:d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})}
+function updateSummary(r){
+  const today=new Date().toISOString().slice(0,10);
+  $("alertTotalCount").textContent=r.length;
+  $("alertTodayCount").textContent=r.filter(x=>String(x.alert_time||x.created_at||"").slice(0,10)===today).length;
+  $("alertPcCount").textContent=new Set(r.map(x=>x.pc_name||x.computer_name).filter(Boolean)).size;
+  $("alertLastTime").textContent=r[0]?formatTime(r[0].alert_time||r[0].created_at):"-";
+}
+async function loadLoginAlerts(){
+  const {data,error}=await supabaseClient.from("login_alerts").select("*").order("alert_time",{ascending:false}).limit(200);
+  if(error){loginAlerts=[];$("alertListWrap").innerHTML=`<div class="empty-list">Supabase error:<br>${escapeHtml(error.message)}</div>`;updateSummary([]);return}
+  loginAlerts=data||[]; renderLoginAlerts();
+}
+function renderLoginAlerts(){
+  const q=$("alertSearchInput").value.trim().toLowerCase();
+  let list=loginAlerts.filter(x=>!q||[x.pc_name,x.computer_name,x.user_name,x.ip_address,x.alert_message,x.message,x.status].some(v=>String(v||"").toLowerCase().includes(q)));
+  updateSummary(list);
+  if(!list.length){$("alertListWrap").innerHTML="<div class='empty-list'>No login alert records found.</div>";return}
+  $("alertListWrap").innerHTML=list.map(a=>`
+    <div class="alert-card">
+      <div><small>PC Name</small><strong>${escapeHtml(a.pc_name||a.computer_name||"Unknown PC")}</strong><small>User: ${escapeHtml(a.user_name||"Unknown")}</small></div>
+      <div><small>Status</small><span class="alert-pill">⚠ ${escapeHtml(a.status||"FAILED LOGIN")}</span></div>
+      <div><small>Failed Time</small><strong>${escapeHtml(formatTime(a.alert_time||a.created_at))}</strong></div>
+      <div><small>IP / Message</small><strong>${escapeHtml(a.ip_address||"N/A")}</strong><small>${escapeHtml(a.alert_message||a.message||"Failed login")}</small></div>
+      <button class="sid-action-btn" data-remove="${a.id}">Remove</button>
+    </div>`).join("");
+}
+$("alertListWrap").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-remove]"); if(!b||!confirm("Remove this alert?"))return;
+  const {error}=await supabaseClient.from("login_alerts").delete().eq("id",b.dataset.remove);
+  if(error)alert(error.message); else loadLoginAlerts();
+});
+$("alertClearAllBtn").onclick=async()=>{
+  if(!loginAlerts.length)return alert("No alerts");
+  if(!confirm("Delete ALL alerts?"))return;
+  const {error}=await supabaseClient.from("login_alerts").delete().not("id","is",null);
+  if(error)alert(error.message); else loadLoginAlerts();
+};
+function openDashboard(){
+  loadLoginAlerts();
+  realtimeChannel=supabaseClient.channel("login-alerts-realtime")
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"login_alerts"},()=>{playBuzzer();loadLoginAlerts()}).subscribe();
+  clearInterval(timer);
+  timer=setInterval(()=>{if(loginAlertPage.classList.contains("active"))loadLoginAlerts()},5000);
+}
+$("alertSearchInput").addEventListener("input",renderLoginAlerts);
+$("alertRefreshBtn").onclick=loadLoginAlerts;
+$("alertSoundTestBtn").onclick=playBuzzer;
+passwordInput.focus();
+</script>
 </body>
 </html>
