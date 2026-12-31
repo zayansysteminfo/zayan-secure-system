@@ -2689,6 +2689,28 @@
       color: var(--green);
       background: rgba(0, 255, 136, 0.07);
     }
+    .alert-remove-all-btn {
+      height: 48px;
+      padding: 0 18px;
+      border-radius: 13px;
+      border: 1px solid rgba(255, 47, 109, 0.72);
+      background: linear-gradient(90deg, rgba(255, 47, 109, 0.16), rgba(255, 95, 64, 0.12));
+      color: #ff6b8b;
+      cursor: pointer;
+      font-weight: 900;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      transition: 0.22s ease;
+    }
+    .alert-remove-all-btn:hover:not(:disabled) {
+      background: linear-gradient(90deg, rgba(255, 47, 109, 0.88), rgba(255, 95, 64, 0.85));
+      color: #fff;
+      box-shadow: 0 0 22px rgba(255, 47, 109, 0.45);
+    }
+    .alert-remove-all-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .alert-stop-btn {
       height: 48px;
       padding: 0 18px;
@@ -3159,7 +3181,7 @@
     </div>
   </div>
 
-  <audio id="loginAlertSound" src="eritnhut1992-buzzer-or-wrong-answer-20582.mp3" preload="auto" loop></audio>
+  <!-- Built-in Web Audio API alert sound is used (no external .mp3 download needed) -->
 
   <div class="alert-floating-stop" id="alertFloatingStop" aria-live="assertive">
     <strong style="color:#ff8fa8;font-size:12px;letter-spacing:1px;text-transform:uppercase;">⚠ Login Alert Ringing</strong>
@@ -3740,6 +3762,7 @@
       <input id="alertSearchInput" type="text" placeholder="Search PC name, user, IP or message..." autocomplete="off" />
       <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
         <button class="alert-sound-test-btn" id="alertSoundTestBtn" type="button">Test Sound</button>
+        <button class="alert-remove-all-btn" id="alertRemoveAllBtn" type="button">Remove All Alert</button>
         <button class="alert-stop-btn" id="alertStopBtn" type="button" disabled>Stop Alert</button>
         <button class="alert-refresh-btn" id="alertRefreshBtn" type="button">Refresh Alerts</button>
       </div>
@@ -4307,11 +4330,14 @@
     const sidSuccessOverlay = document.getElementById("sidSuccessOverlay");
     const sidSuccessTitle = document.getElementById("sidSuccessTitle");
     const sidSuccessText = document.getElementById("sidSuccessText");
-    const loginAlertSound = document.getElementById("loginAlertSound");
+    let alertAudioCtx = null;
+    let alertLoopInterval = null;
+    let alertActiveGain = null;
     const loginAlertModule = document.getElementById("loginAlertModule");
     const alertBackBtn = document.getElementById("alertBackBtn");
     const alertRefreshBtn = document.getElementById("alertRefreshBtn");
     const alertSoundTestBtn = document.getElementById("alertSoundTestBtn");
+    const alertRemoveAllBtn = document.getElementById("alertRemoveAllBtn");
     const alertStopBtn = document.getElementById("alertStopBtn");
     const alertActiveBanner = document.getElementById("alertActiveBanner");
     const alertActiveBannerText = document.getElementById("alertActiveBannerText");
@@ -4866,6 +4892,16 @@
       return true;
     }
 
+    async function deleteAllLoginAlerts() {
+      const { error } = await supabaseClient
+        .from("login_alerts")
+        .delete()
+        .not("id", "is", null);
+
+      if (error) throw error;
+      return true;
+    }
+
     function stopLoginAlertAutoRefresh() {
       if (loginAlertAutoRefreshTimer) {
         clearInterval(loginAlertAutoRefreshTimer);
@@ -4887,27 +4923,77 @@
       }
     }
 
+    function triggerAlertAlarmCycle() {
+      if (!isLoginAlertSoundActive || !alertAudioCtx) return;
+
+      const now = alertAudioCtx.currentTime;
+      const cycleGain = alertAudioCtx.createGain();
+      cycleGain.gain.setValueAtTime(0.28, now);
+      cycleGain.connect(alertAudioCtx.destination);
+      alertActiveGain = cycleGain;
+
+      const pulses = [
+        { type: "sawtooth", start: 0.00, dur: 0.28, f1: 880, f2: 640 },
+        { type: "square", start: 0.32, dur: 0.26, f1: 760, f2: 520 },
+        { type: "sawtooth", start: 0.62, dur: 0.22, f1: 920, f2: 700 }
+      ];
+
+      pulses.forEach((p) => {
+        const osc = alertAudioCtx.createOscillator();
+        const g = alertAudioCtx.createGain();
+        osc.type = p.type;
+        osc.frequency.setValueAtTime(p.f1, now + p.start);
+        osc.frequency.exponentialRampToValueAtTime(p.f2, now + p.start + p.dur);
+
+        g.gain.setValueAtTime(0.0001, now + p.start);
+        g.gain.exponentialRampToValueAtTime(0.95, now + p.start + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + p.start + p.dur);
+
+        osc.connect(g);
+        g.connect(cycleGain);
+        osc.start(now + p.start);
+        osc.stop(now + p.start + p.dur + 0.02);
+      });
+    }
+
     function playLoginAlertSound(bannerMessage = "⚠ Failed Login Alert Active — Sound will keep looping until you click Stop Alert") {
-      if (!loginAlertSound) return;
       try {
-        loginAlertSound.loop = true;
         if (alertActiveBannerText) alertActiveBannerText.textContent = bannerMessage;
 
-        const alreadyPlaying = isLoginAlertSoundActive && !loginAlertSound.paused;
+        const alreadyRunning = isLoginAlertSoundActive && alertLoopInterval !== null;
         isLoginAlertSoundActive = true;
         updateLoginAlertSoundUI();
 
-        if (!alreadyPlaying) {
-          loginAlertSound.currentTime = 0;
-          const playPromise = loginAlertSound.play();
-          if (playPromise && typeof playPromise.catch === "function") {
-            playPromise.catch((error) => {
-              console.warn("Login alert sound play blocked:", error);
-              if (alertActiveBannerText) {
-                alertActiveBannerText.textContent = "⚠ Browser blocked audio autoplay — click Test Sound or interact with the page";
-              }
-            });
+        if (alreadyRunning) return;
+
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) {
+          if (alertActiveBannerText) {
+            alertActiveBannerText.textContent = "⚠ Browser does not support Web Audio API alarm";
           }
+          return;
+        }
+
+        if (!alertAudioCtx || alertAudioCtx.state === "closed") {
+          alertAudioCtx = new AudioContextClass();
+        }
+
+        const startLoop = () => {
+          if (!isLoginAlertSoundActive) return;
+          triggerAlertAlarmCycle();
+          if (alertLoopInterval) clearInterval(alertLoopInterval);
+          alertLoopInterval = setInterval(triggerAlertAlarmCycle, 950);
+        };
+
+        if (alertAudioCtx.state === "suspended") {
+          alertAudioCtx.resume().then(startLoop).catch((error) => {
+            console.warn("Login alert audio resume blocked:", error);
+            if (alertActiveBannerText) {
+              alertActiveBannerText.textContent = "⚠ Browser blocked audio autoplay — click Test Sound or interact with the page";
+            }
+          });
+        } else {
+          startLoop();
         }
       } catch (error) {
         console.warn("Login alert sound error:", error);
@@ -4916,24 +5002,28 @@
 
     function stopLoginAlertSound() {
       isLoginAlertSoundActive = false;
-      if (loginAlertSound) {
-        try {
-          loginAlertSound.pause();
-          loginAlertSound.currentTime = 0;
-        } catch (error) {
-          console.warn("Login alert sound stop error:", error);
-        }
-      }
-      updateLoginAlertSoundUI();
-    }
 
-    if (loginAlertSound) {
-      loginAlertSound.addEventListener("ended", () => {
-        if (isLoginAlertSoundActive) {
-          loginAlertSound.currentTime = 0;
-          loginAlertSound.play().catch(() => {});
+      if (alertLoopInterval) {
+        clearInterval(alertLoopInterval);
+        alertLoopInterval = null;
+      }
+
+      if (alertActiveGain && alertAudioCtx) {
+        try {
+          alertActiveGain.gain.cancelScheduledValues(alertAudioCtx.currentTime);
+          alertActiveGain.gain.setValueAtTime(0.0001, alertAudioCtx.currentTime);
+          alertActiveGain.disconnect();
+        } catch (error) {
+          console.warn("Login alert gain stop error:", error);
         }
-      });
+        alertActiveGain = null;
+      }
+
+      if (alertAudioCtx && alertAudioCtx.state === "running") {
+        alertAudioCtx.suspend().catch(() => {});
+      }
+
+      updateLoginAlertSoundUI();
     }
 
     function startLoginAlertAutoRefresh() {
@@ -6599,6 +6689,22 @@
     alertRefreshBtn.addEventListener("click", loadLoginAlerts);
     alertSoundTestBtn.addEventListener("click", () => {
       playLoginAlertSound("🔊 Test Alert Sound Playing — Click Stop Alert to stop");
+    });
+    alertRemoveAllBtn.addEventListener("click", async () => {
+      if (!confirm("Remove ALL login alerts directly from Supabase?\n\nThis will delete every alert from the list and database.")) return;
+
+      try {
+        alertRemoveAllBtn.disabled = true;
+        alertRemoveAllBtn.textContent = "Removing All...";
+        await deleteAllLoginAlerts();
+        await loadLoginAlerts();
+      } catch (error) {
+        console.error("Remove all login alerts error:", error);
+        alert("Supabase remove all alerts error: " + error.message);
+      } finally {
+        alertRemoveAllBtn.disabled = false;
+        alertRemoveAllBtn.textContent = "Remove All Alert";
+      }
     });
     alertStopBtn.addEventListener("click", stopLoginAlertSound);
     alertBannerStopBtn.addEventListener("click", stopLoginAlertSound);
